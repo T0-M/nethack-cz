@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/icon-128.png" width="96" alt="NetHack for CardputerZero icon"></p>
+
 # NetHack for CardputerZero
 
 A full-screen NetHack app for the M5Stack CardputerZero (320×170 screen, 46-key keyboard).
@@ -15,6 +17,18 @@ Both always get a real **80×24** terminal, the size NetHack and nethack.alt.org
 | Extra large | 8×13 px | 40×13, follows your cursor |
 
 Press **Tab** to cycle through the views. In the zoomed views, the message line and the two status lines stay pinned, and the map scrolls to keep your `@` in view.
+
+## Screenshots
+
+These are real frames from the app at the device's 320×170 resolution, shown at 2× size.
+
+| Menu | Fit (whole 80×24 screen) |
+|---|---|
+| <img src="docs/img/menu@2x.png" width="400" alt="Main menu"> | <img src="docs/img/fit@2x.png" width="400" alt="Fit view"> |
+| **Medium** | **Large** |
+| <img src="docs/img/medium@2x.png" width="400" alt="Medium zoom"> | <img src="docs/img/large@2x.png" width="400" alt="Large zoom"> |
+| **Extra large** | |
+| <img src="docs/img/xl@2x.png" width="400" alt="Extra large zoom"> | |
 
 ## Keys
 
