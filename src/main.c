@@ -9,6 +9,7 @@
  *   Fit    4x7 px cells  -> the whole 80x24 screen (320x168)
  *   Medium 5x8 px cells  -> 64x21 window that follows the cursor
  *   Large  6x10 px cells -> 53x17 window that follows the cursor
+ *   XL     8x13 px cells -> 40x13 window that follows the cursor
  *
  * In the zoomed views the top message line and the two status lines stay
  * pinned; the map rows in between scroll to keep the cursor (your @) visible.
@@ -59,7 +60,7 @@ static const uint32_t palette16[16] = {
 };
 
 /* ---------- state ---------- */
-typedef enum { V_FIT, V_MEDIUM, V_LARGE, V_COUNT } view_t;
+typedef enum { V_FIT, V_MEDIUM, V_LARGE, V_XL, V_COUNT } view_t;
 typedef enum { S_MENU, S_HELP, S_TERM, S_OVERLAY } screen_t;
 
 static fb_t g_fb;
@@ -426,7 +427,7 @@ static void send_key_to_term(const key_event_t *k)
 /* ---------- terminal rendering ---------- */
 static const font_t *view_font(view_t v)
 {
-    return v == V_FIT ? &font_small : v == V_MEDIUM ? &font_medium : &font_large;
+    return v == V_FIT ? &font_small : v == V_MEDIUM ? &font_medium : v == V_LARGE ? &font_large : &font_xl;
 }
 static int view_cell_h(view_t v) { return v == V_FIT ? 7 : view_font(v)->h; }
 
@@ -574,7 +575,7 @@ static const char *help_lines[] = {
     "Arrows        walk (same as h j k l)",
     "y u b n       walk diagonally",
     "Fn + arrows   real arrow keys (menus, editors)",
-    "Tab           zoom: Fit 80x24 / Medium / Large",
+    "Tab           zoom: Fit / Medium / Large / XL",
     "Hold Esc      pause menu (zoom, quit session)",
     "Ctrl + key    control keys, e.g. Ctrl+X",
     "Alt + key     Meta (Esc prefix), e.g. Alt+F",
@@ -598,7 +599,7 @@ static void render_help(void)
         draw_text(f, 6, y, help_lines[i], i == 0 ? C_ACCENT : C_FG, C_BG);
 }
 
-static const char *view_names[V_COUNT] = {"Fit 80x24", "Medium", "Large"};
+static const char *view_names[V_COUNT] = {"Fit 80x24", "Medium", "Large", "Extra large"};
 enum { O_RESUME, O_ZOOM, O_KILL, O_COUNT };
 
 static void render_overlay(void)

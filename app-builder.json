@@ -1,12 +1,12 @@
 {
   "package_name": "nethack-cz",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "app_name": "NetHack",
   "bin_name": "nethack-cz",
   "description": "NetHack for the CardputerZero: play locally or on nethack.alt.org",
   "store": {
     "summary": "Classic NetHack at full 80x24, locally or on nethack.alt.org",
-    "description": "Play NetHack on the CardputerZero. Uses the official Debian nethack-console package for local games, or connects to the public nethack.alt.org server over SSH (or telnet). Always runs a true 80x24 terminal: the Fit view shows the whole screen with a tiny 4x7 pixel font, and Tab switches to Medium or Large zoom that follows your @ while keeping the message and status lines pinned. Arrows walk, Sym gives the symbols, hold Esc for the pause menu.",
+    "description": "Play NetHack on the CardputerZero. Uses the official Debian nethack-console package for local games, or connects to the public nethack.alt.org server over SSH (or telnet). Always runs a true 80x24 terminal: the Fit view shows the whole screen with a tiny 4x7 pixel font, and Tab switches between three zoom levels (Medium, Large, Extra large) that follow your @ while keeping the message and status lines pinned. Arrows walk, Sym gives the symbols, hold Esc for the pause menu.",
     "categories": [
       "Games"
     ],
@@ -14,7 +14,8 @@
       "screenshots/menu.png",
       "screenshots/fit.png",
       "screenshots/medium.png",
-      "screenshots/large.png"
+      "screenshots/large.png",
+      "screenshots/xl.png"
     ],
     "icon": "assets/icon-256.png",
     "license": "MIT",

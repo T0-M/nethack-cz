@@ -12,8 +12,9 @@ Both always get a real **80×24** terminal, the size NetHack and nethack.alt.org
 | Fit | 4×7 px | the whole 80×24 screen (320×168) |
 | Medium | 5×8 px | 64×21, follows your cursor |
 | Large | 6×10 px | 53×17, follows your cursor |
+| Extra large | 8×13 px | 40×13, follows your cursor |
 
-Press **Tab** to cycle through the views. In Medium and Large, the message line and the two status lines stay pinned, and the map scrolls to keep your `@` in view.
+Press **Tab** to cycle through the views. In the zoomed views, the message line and the two status lines stay pinned, and the map scrolls to keep your `@` in view.
 
 ## Keys
 
@@ -22,7 +23,7 @@ Press **Tab** to cycle through the views. In Medium and Large, the message line 
 | Arrows | walk (same as `h j k l`); NetHack's tty port ignores arrow escape codes |
 | `y u b n` | walk diagonally |
 | Fn + arrows | real arrow keys (nethack.alt.org menus, its rc-file editor) |
-| Tab | zoom: Fit / Medium / Large |
+| Tab | zoom: Fit / Medium / Large / Extra large |
 | Hold Esc (1.2 s) | pause menu: resume, zoom, end session |
 | Ctrl + key | control characters, e.g. `Ctrl+X` |
 | Alt + key | Meta (sent as an Esc prefix) |
@@ -47,8 +48,8 @@ On the device, or any arm64 Debian or Ubuntu machine:
 ```sh
 sudo apt install build-essential dpkg-dev
 make                 # -> build/nethack-cz
-make deb             # -> build/nethack-cz_1.0.0_arm64.deb
-sudo apt install ./build/nethack-cz_1.0.0_arm64.deb
+make deb             # -> build/nethack-cz_1.1.0_arm64.deb
+sudo apt install ./build/nethack-cz_1.1.0_arm64.deb
 ```
 
 The build has no library dependencies beyond libc. [libvterm](https://www.leonerd.org.uk/code/libvterm/) 0.3.3 is vendored in `third_party/` (MIT). The fonts in `src/fonts.h` come from the public-domain X11 misc-fixed fonts; regenerate them with `tools/gen_fonts.py`. To redraw the icon, run `tools/make_icon.py`.

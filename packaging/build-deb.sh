@@ -38,7 +38,7 @@ Description: NetHack for the M5Stack CardputerZero
  Plays the distribution's nethack-console package locally, or connects to the
  public server nethack.alt.org over SSH (or telnet), always at a true 80x24
  terminal size. A Fit view shows the whole screen with a 4x7 pixel font;
- Medium and Large views zoom in and follow the cursor.
+ Medium, Large and Extra large views zoom in and follow the cursor.
 CTRL
 
 dpkg-deb --root-owner-group --build "$STAGE" "$OUT"

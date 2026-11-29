@@ -31,10 +31,14 @@ def draw():
         d.rounded_rectangle([x, y0 - lw // 2, e, y0 + lw // 2], radius=lw // 2, fill=WALL)
         d.rounded_rectangle([x, y1 - lw // 2, e, y1 + lw // 2], radius=lw // 2, fill=WALL)
         x += dash + gap
-    d.rounded_rectangle([x0 - lw // 2, y0, x0 + lw // 2, y1], radius=lw // 2, fill=WALL)
+    # side walls: dashed too, with a doorway on the right
     door_y = (y0 + y1) // 2
-    d.rounded_rectangle([x1 - lw // 2, y0, x1 + lw // 2, door_y - 70], radius=lw // 2, fill=WALL)
-    d.rounded_rectangle([x1 - lw // 2, door_y + 70, x1 + lw // 2, y1], radius=lw // 2, fill=WALL)
+    y = y0 + dash // 2 + gap
+    while y + dash <= y1 - gap // 2:
+        d.rounded_rectangle([x0 - lw // 2, y, x0 + lw // 2, y + dash], radius=lw // 2, fill=WALL)
+        if not (y < door_y + 70 and y + dash > door_y - 70):
+            d.rounded_rectangle([x1 - lw // 2, y, x1 + lw // 2, y + dash], radius=lw // 2, fill=WALL)
+        y += dash + gap
     # door '+'
     d.rounded_rectangle([x1 - 44, door_y - 12, x1 + 44, door_y + 12], radius=12, fill=AMBER)
     d.rounded_rectangle([x1 - 12, door_y - 44, x1 + 12, door_y + 44], radius=12, fill=AMBER)
@@ -47,7 +51,7 @@ def draw():
     font = ImageFont.truetype(FONT, 560)
     glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    cx, cy = S // 2 - 40, S // 2 + 10
+    cx, cy = S // 2 - 75, S // 2 + 10
     gd.text((cx, cy), "@", font=font, fill=AMBER + (150,), anchor="mm")
     glow = glow.filter(ImageFilter.GaussianBlur(28))
     # clear floor behind the glyphs so dots don't show through
@@ -55,7 +59,7 @@ def draw():
     md = ImageDraw.Draw(mask)
     md.text((cx, cy), "@", font=font, fill=255, anchor="mm", stroke_width=26)
     fd = ImageFont.truetype(FONT, 250)
-    dx, dy = S - 300, S - 330
+    dx, dy = S - 335, S - 330
     md.text((dx, dy), "d", font=fd, fill=255, anchor="mm", stroke_width=20)
     img.paste(Image.new("RGBA", (S, S), TILE + (255,)), (0, 0), mask)
     img.alpha_composite(glow)
