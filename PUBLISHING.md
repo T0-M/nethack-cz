@@ -15,12 +15,12 @@ These steps follow M5Stack's [CardputerZero-AppBuilder](https://github.com/m5sta
 
 | Requirement | Where | Status |
 |---|---|---|
-| arm64 `.deb` with a `.desktop` file | `make deb` → `build/nethack-cz_1.3.1_arm64.deb` | done |
+| arm64 `.deb` with a `.desktop` file | `make deb` → `build/nethack-cz_1.3.2_arm64.deb` | done |
 | No root services | none shipped | done |
 | Real `Maintainer` (not a template value) | `packaging/build-deb.sh` (`MAINTAINER=` to override) | done, set to your GitHub noreply address |
 | `store.summary` ≤ 80 chars | 60 chars | done |
 | `store.categories` (1–2 from the enum) | `Games` | done |
-| `store.screenshots`: 1–6 PNGs, 320×170, under `screenshots/` | 5 frames captured from the app | done |
+| `store.screenshots`: 1–6 PNGs, 320×170, under `screenshots/` | 6 frames captured from one game | done |
 | `store.icon`: square PNG, 128–512 px | `assets/icon-256.png` | done |
 | `store.license` (SPDX) | `MIT` | done |
 | `store.author.display_name` | `T0-M` | done (change it if you want your real name shown) |
@@ -35,8 +35,8 @@ These steps follow M5Stack's [CardputerZero-AppBuilder](https://github.com/m5sta
 1. **Create the GitHub repo** `T0-M/nethack-cz` and push this folder, or change `source_repo` and `Homepage` (in `packaging/build-deb.sh`) to wherever you host it.
 2. **Test on the device.** Copy the `.deb` over and install it:
    ```sh
-   scp build/nethack-cz_1.3.1_arm64.deb pi@<device-ip>:/tmp/
-   ssh pi@<device-ip> "sudo apt install -y /tmp/nethack-cz_1.3.1_arm64.deb"
+   scp build/nethack-cz_1.3.2_arm64.deb pi@<device-ip>:/tmp/
+   ssh pi@<device-ip> "sudo apt install -y /tmp/nethack-cz_1.3.2_arm64.deb"
    ```
    `apt` pulls in `nethack-console` and `openssh-client`. NetHack then shows up in the launcher carousel. Check the keyboard (arrows, Sym symbols, Tab zoom, hold Esc), a local game with a save, and nethack.alt.org over Wi-Fi.
 3. **Record a short video** of it running on the device. You'll need it for the first-release PR.
@@ -47,7 +47,7 @@ These steps follow M5Stack's [CardputerZero-AppBuilder](https://github.com/m5sta
    ```
 5. **Publish** from this repo's root, where `app-builder.json` lives:
    ```sh
-   ~/CardputerZero-AppBuilder/czdev publish --deb build/nethack-cz_1.3.1_arm64.deb
+   ~/CardputerZero-AppBuilder/czdev publish --deb build/nethack-cz_1.3.2_arm64.deb
    ```
    This validates the `.deb` and runs the store's metadata policy locally. It uploads nothing if a check fails. If the checks pass, it prints the PR URL.
 6. **Post the video** as a comment on that PR. A maintainer reviews it and merges. After that, the app is live in the store, and users can find it by searching or by typing share code `NHCZ`.

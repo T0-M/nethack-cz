@@ -20,15 +20,15 @@ Press **Tab** to cycle through the views. In the zoomed views, the message line 
 
 ## Screenshots
 
-These are real frames from the app at the device's 320×170 resolution, shown at 2× size.
+These are real frames from one game, captured at the device's 320×170 resolution and shown at 2× size.
 
 | Menu | Fit (whole 80×24 screen) |
 |---|---|
 | <img src="docs/img/menu@2x.png" width="400" alt="Main menu"> | <img src="docs/img/fit@2x.png" width="400" alt="Fit view"> |
 | **Medium** | **Large** |
 | <img src="docs/img/medium@2x.png" width="400" alt="Medium zoom"> | <img src="docs/img/large@2x.png" width="400" alt="Large zoom"> |
-| **Extra large** | |
-| <img src="docs/img/xl@2x.png" width="400" alt="Extra large zoom"> | |
+| **Extra large** | **Inventory, zoomed** (fitted to the screen) |
+| <img src="docs/img/xl@2x.png" width="400" alt="Extra large zoom"> | <img src="docs/img/inventory@2x.png" width="400" alt="Inventory fitted to the screen"> |
 
 ## Keys
 
@@ -64,8 +64,8 @@ On the device, or any arm64 Debian or Ubuntu machine:
 ```sh
 sudo apt install build-essential dpkg-dev
 make                 # -> build/nethack-cz
-make deb             # -> build/nethack-cz_1.3.1_arm64.deb
-sudo apt install ./build/nethack-cz_1.3.1_arm64.deb
+make deb             # -> build/nethack-cz_1.3.2_arm64.deb
+sudo apt install ./build/nethack-cz_1.3.2_arm64.deb
 ```
 
 The build has no library dependencies beyond libc. [libvterm](https://www.leonerd.org.uk/code/libvterm/) 0.3.3 is vendored in `third_party/` (MIT). The fonts in `src/fonts.h` come from the public-domain X11 misc-fixed fonts; regenerate them with `tools/gen_fonts.py`. To redraw the icon, run `tools/make_icon.py`.

@@ -699,7 +699,9 @@ static void render_menu(void)
         fb_rect(&g_fb, 0, SCREEN_H - 10, SCREEN_W, 10, 0x401010);
         draw_text_center(&font_small, SCREEN_H - 8, g_status_msg, 0xffd0d0, 0x401010);
     } else {
-        draw_text_center(&font_small, SCREEN_H - 8, "up/down or 1-5 to choose, Enter to start", C_DIM, C_BG);
+        char hint[64];
+        snprintf(hint, sizeof hint, "up/down or 1-%d to choose, Enter to start", n);
+        draw_text_center(&font_small, SCREEN_H - 8, hint, C_DIM, C_BG);
     }
 }
 

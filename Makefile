@@ -1,5 +1,5 @@
 # nethack-cz — build on the device (Debian Bookworm arm64) or any aarch64 Linux.
-VERSION ?= 1.3.1
+VERSION ?= 1.3.2
 CC      ?= gcc
 CFLAGS  ?= -O2
 VT      := third_party/libvterm
@@ -14,7 +14,7 @@ all: $(BIN)
 $(BIN): $(OBJS)
 	$(CC) $(LDFLAGS) $(OBJS) -o $@ -lutil
 
-build/src/%.o: src/%.c src/fb.h src/input.h src/fonts.h
+build/src/%.o: src/%.c src/fb.h src/input.h src/fonts.h Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -Wall -Wextra -c $< -o $@
 
