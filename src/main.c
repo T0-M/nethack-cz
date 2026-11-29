@@ -526,7 +526,7 @@ static int row_text(int row, uint32_t *ch)
 static int detect_window(int *x0, int *w, int *h)
 {
     int cy = g_cursor.row;
-    if (cy < 1 || cy > TERM_ROWS - 3) return 0;
+    if (cy < 1) return 0;            /* a tall menu can reach the last row */
     uint32_t ch[TERM_COLS];
     int end = row_text(cy, ch);
     int e = g_cursor.col < end ? end : g_cursor.col;

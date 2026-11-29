@@ -64,8 +64,8 @@ On the device, or any arm64 Debian or Ubuntu machine:
 ```sh
 sudo apt install build-essential dpkg-dev
 make                 # -> build/nethack-cz
-make deb             # -> build/nethack-cz_1.3.0_arm64.deb
-sudo apt install ./build/nethack-cz_1.3.0_arm64.deb
+make deb             # -> build/nethack-cz_1.3.1_arm64.deb
+sudo apt install ./build/nethack-cz_1.3.1_arm64.deb
 ```
 
 The build has no library dependencies beyond libc. [libvterm](https://www.leonerd.org.uk/code/libvterm/) 0.3.3 is vendored in `third_party/` (MIT). The fonts in `src/fonts.h` come from the public-domain X11 misc-fixed fonts; regenerate them with `tools/gen_fonts.py`. To redraw the icon, run `tools/make_icon.py`.
