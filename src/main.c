@@ -358,10 +358,11 @@ static void launch_nao(int telnet)
     mkdir(kh, 0700);
     snprintf(khopt, sizeof khopt, "UserKnownHostsFile=%s/.ssh/known_hosts", home_dir());
     if (telnet) {
-        char *argv[] = {"telnet", "nethack.alt.org", NULL};
+        char *argv[] = {access("/usr/bin/telnet", X_OK) == 0 ? "/usr/bin/telnet" : "/usr/bin/telnet.netkit",
+                        "nethack.alt.org", NULL};
         if (start_session(argv, 0) == 0) toast("Connecting to nethack.alt.org...");
     } else {
-        char *argv[] = {"ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", khopt,
+        char *argv[] = {"/usr/bin/ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", khopt,
                         "-o", "ServerAliveInterval=30", "-o", "ConnectTimeout=15",
                         "-t", "nethack@" NAO_HOST, NULL};
         if (start_session(argv, 0) == 0) toast("Connecting to nethack.alt.org...");
@@ -605,6 +606,7 @@ static int render_window_zoom(void)
                     if (ch[pos + k] == ' ') { len = k; break; }
             }
             if (len < 0) len = 0;
+            if (nl >= (int)(sizeof lines / sizeof lines[0])) break;
             lines[nl++] = (wline_t){(short)r, (short)pos, (short)len, (short)ind};
             pos += len;
             while (pos < end && ch[pos] == ' ' && !(r == g_cursor.row && pos == g_cursor.col)) pos++;

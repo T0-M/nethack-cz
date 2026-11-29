@@ -5,7 +5,7 @@
 A full-screen NetHack app for the M5Stack CardputerZero (320×170 screen, 46-key keyboard).
 
 - **Play NetHack** runs a local game on the Cardputer, using the official Debian `nethack-console` package (`/usr/games/nethack`).
-- **nethack.alt.org** connects to the public server over SSH (`nethack@alt.org`), or over telnet if `telnet` is installed.
+- **nethack.alt.org** connects to the public server over SSH (`nethack@alt.org`), or over telnet if `telnet` is installed. Telnet is unencrypted, so your nethack.alt.org password is sent in plain text. Use SSH unless you have a reason not to.
 
 Both always get a real **80×24** terminal, the size NetHack and nethack.alt.org expect.
 
@@ -74,8 +74,8 @@ On the device, or any arm64 Debian or Ubuntu machine:
 ```sh
 sudo apt install build-essential dpkg-dev
 make                 # -> build/nethack-cz
-make deb             # -> build/nethack-cz_1.3.2_arm64.deb
-sudo apt install ./build/nethack-cz_1.3.2_arm64.deb
+make deb             # -> build/nethack-cz_<version>_arm64.deb
+sudo apt install ./build/nethack-cz_<version>_arm64.deb
 ```
 
 The build has no library dependencies beyond libc. [libvterm](https://www.leonerd.org.uk/code/libvterm/) 0.3.3 is vendored in `third_party/` (MIT). The fonts in `src/fonts.h` come from the public-domain X11 misc-fixed fonts; regenerate them with `tools/gen_fonts.py`. To redraw the icon, run `tools/make_icon.py`.

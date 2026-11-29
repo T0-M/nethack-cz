@@ -1,6 +1,6 @@
 {
   "package_name": "nethack-cz",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "app_name": "NetHack",
   "bin_name": "nethack-cz",
   "description": "NetHack for the CardputerZero: play locally or on nethack.alt.org",
