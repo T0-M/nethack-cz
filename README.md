@@ -47,6 +47,14 @@ These are real frames from one game, captured at the device's 320×170 resolutio
 
 The Sym layer is read from `/usr/share/keymaps/tca8418_keypad_m5stack_keymap.map`, the same file the launcher uses. A built-in copy is used if that file is missing.
 
+## Installing
+
+Install NetHack from the CardputerZero App Store. The app uses Debian's own NetHack package, `nethack-console`, and the Store installs it automatically. If anything the app needs is missing, the Store installs the app with `apt-get`, which also fetches `nethack-console` and `openssh-client` (used for nethack.alt.org). The Cardputer needs to be online while it installs.
+
+The NetHack version comes from your device's Debian release. The current CardputerZero image runs Debian 13 (trixie), so you get **NetHack 3.6.7**. Run `/usr/games/nethack --version` to check yours.
+
+To install from a `.deb` yourself, use `sudo apt install ./nethack-cz_*.deb` rather than `dpkg -i`, so apt fetches the dependencies too.
+
 ## Local games
 
 - Saves and high scores go in `/var/games/nethack`, which the Debian package manages.
