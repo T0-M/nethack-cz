@@ -16,7 +16,9 @@ Both always get a real **80×24** terminal, the size NetHack and nethack.alt.org
 | Large | 6×10 px | 53×17, follows your cursor |
 | Extra large | 8×13 px | 40×13, follows your cursor |
 
-Press **Tab** to cycle through the views. In the zoomed views, the message line is word-wrapped at the top so the whole message is always visible, the two status lines stay pinned at the bottom, and the map scrolls to keep your `@` in view. Menus and text windows (inventory, item lists, `--More--` pages) are shown on their own, in the largest font that fits the whole window, up to your current zoom.
+Press **Tab** to cycle through the views. In the zoomed views, the message line is word-wrapped at the top so the whole message is always visible, the two status lines stay pinned at the bottom, and the map scrolls to keep your `@` in view. Menus and text windows (inventory, item lists, `--More--` pages) are shown on their own in your current zoom font, with long lines word-wrapped to the screen. If a window is still too tall, its prompt stays at the bottom and **Fn+K / Fn+L** scroll the rest (a bar on the right shows where you are).
+
+On the main menu, **F / X** (the keys printed with the up and down arrows) move the selection without holding Fn. Z and C work too.
 
 ## Screenshots
 
@@ -27,8 +29,8 @@ These are real frames from one game, captured at the device's 320×170 resolutio
 | <img src="docs/img/menu@2x.png" width="400" alt="Main menu"> | <img src="docs/img/fit@2x.png" width="400" alt="Fit view"> |
 | **Medium** | **Large** |
 | <img src="docs/img/medium@2x.png" width="400" alt="Medium zoom"> | <img src="docs/img/large@2x.png" width="400" alt="Large zoom"> |
-| **Extra large** | **Inventory, zoomed** (fitted to the screen) |
-| <img src="docs/img/xl@2x.png" width="400" alt="Extra large zoom"> | <img src="docs/img/inventory@2x.png" width="400" alt="Inventory fitted to the screen"> |
+| **Extra large** | **Inventory, Extra large** (long lines wrap) |
+| <img src="docs/img/xl@2x.png" width="400" alt="Extra large zoom"> | <img src="docs/img/inventory@2x.png" width="400" alt="Inventory at Extra large zoom with wrapped lines"> |
 
 ## Keys
 
@@ -38,7 +40,7 @@ These are real frames from one game, captured at the device's 320×170 resolutio
 | Shift + arrow | run (`K H J L`) |
 | `y u b n` | walk diagonally |
 | Alt + arrow | real arrow keys (nethack.alt.org menus, its rc-file editor) |
-| Fn + K / L / N / M | Page Up / Page Down / Home / End |
+| Fn + K / L / N / M | Page Up / Page Down / Home / End. In a zoomed menu that doesn't fit, Fn + K / L scroll it |
 | Tab | zoom: Fit / Medium / Large / Extra large |
 | Hold Esc (1.2 s) | pause menu: resume, zoom, end session |
 | Ctrl + key | control characters, e.g. `Ctrl+X` |

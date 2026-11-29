@@ -564,27 +564,94 @@ static int detect_window(int *x0, int *w, int *h)
     return 1;
 }
 
-/* Draw a detected window alone, in the largest font that fits it, but no
- * larger than the current zoom. Returns 0 if it can't do better than Fit. */
-static int render_window_fit(void)
+/* Draw a detected window alone in the current zoom font. Long lines wrap
+ * (item lines continue under the item name). If the wrapped window is
+ * taller than the screen, its prompt stays pinned at the bottom and
+ * Fn+K / Fn+L (PgUp / PgDn) scroll the rest. Returns 0 if no window. */
+typedef struct { short row, start, len, indent; } wline_t;
+static int g_win_scroll, g_win_max_scroll, g_win_shown, g_win_page = 4;
+static uint32_t g_win_sig;
+
+static int render_window_zoom(void)
 {
     int x0, w, h;
+    g_win_shown = 0;
     if (!detect_window(&x0, &w, &h)) return 0;
-    const view_t order[] = {V_XL, V_LARGE, V_MEDIUM, V_FIT};
-    for (int i = 0; i < 4; i++) {
-        view_t v = order[i];
-        if (v > g_view) continue;
-        const font_t *f = view_font(v);
-        int cw = f->w, chh = view_cell_h(v);
-        if (w * cw > SCREEN_W || h * chh > SCREEN_H) continue;
-        int ox = (SCREEN_W - w * cw) / 2, oy = (SCREEN_H - h * chh) / 2;
-        if (ox > 4) ox = 4;
-        for (int r = 0; r < h; r++)
-            for (int c = 0; c < w; c++)
-                render_term_cell(f, cw, chh, ox + c * cw, oy + r * chh, r, x0 + c);
-        return 1;
+    const font_t *f = view_font(g_view);
+    int cw = f->w, chh = view_cell_h(g_view);
+    const int ox = 2;
+    int cols = (SCREEN_W - ox) / cw, rows_avail = SCREEN_H / chh;
+    static wline_t lines[TERM_ROWS * TERM_COLS / 4];
+    int nl = 0, prompt_first = 0;
+    uint32_t sig = 2166136261u ^ (uint32_t)(x0 * 31 + h);
+    for (int r = 0; r < h; r++) {
+        uint32_t ch[TERM_COLS];
+        row_text(r, ch);
+        int end = 0;
+        for (int c = x0; c < x0 + w && c < TERM_COLS; c++) if (ch[c] != ' ') end = c + 1;
+        if (r == g_cursor.row && g_cursor.col + 1 > end) end = g_cursor.col + 1;
+        if (end > TERM_COLS) end = TERM_COLS;
+        if (r == 0 || r == h - 1)
+            for (int c = x0; c < end; c++) sig = (sig ^ ch[c]) * 16777619u;
+        int indent = 2;
+        if (end - x0 > 4 && ch[x0 + 1] == ' ' && ch[x0 + 2] == '-' && ch[x0 + 3] == ' ') indent = 4;
+        if (r == h - 1) prompt_first = nl;
+        int pos = x0, ind = 0;
+        do {
+            int width = cols - ind, len = end - pos;
+            if (len > width) {
+                len = width;
+                for (int k = width; k > width / 2; k--)
+                    if (ch[pos + k] == ' ') { len = k; break; }
+            }
+            if (len < 0) len = 0;
+            lines[nl++] = (wline_t){(short)r, (short)pos, (short)len, (short)ind};
+            pos += len;
+            while (pos < end && ch[pos] == ' ' && !(r == g_cursor.row && pos == g_cursor.col)) pos++;
+            ind = indent;
+        } while (pos < end && nl < (int)(sizeof lines / sizeof lines[0]));
     }
-    return 0;
+    if (sig != g_win_sig) { g_win_sig = sig; g_win_scroll = 0; }
+    int body = prompt_first, prompt_n = nl - prompt_first;
+    int area = rows_avail - prompt_n;
+    if (area < 1) area = 1;
+    g_win_page = area > 2 ? area - 1 : 1;
+    g_win_max_scroll = body > area ? body - area : 0;
+    if (g_win_scroll > g_win_max_scroll) g_win_scroll = g_win_max_scroll;
+    if (g_win_scroll < 0) g_win_scroll = 0;
+    g_win_shown = 1;
+    int shown = body - g_win_scroll < area ? body - g_win_scroll : area;
+    int total_h = (shown + prompt_n) * chh;
+    int oy = g_win_max_scroll ? 0 : (SCREEN_H - total_h) / 2;
+    int y = oy;
+    for (int i = 0; i < shown; i++, y += chh) {
+        wline_t *L = &lines[g_win_scroll + i];
+        for (int c = 0; c < L->len; c++)
+            render_term_cell(f, cw, chh, ox + (L->indent + c) * cw, y, L->row, L->start + c);
+    }
+    if (g_win_max_scroll) y = SCREEN_H - prompt_n * chh;
+    for (int i = prompt_first; i < nl; i++, y += chh) {
+        wline_t *L = &lines[i];
+        for (int c = 0; c < L->len; c++)
+            render_term_cell(f, cw, chh, ox + (L->indent + c) * cw, y, L->row, L->start + c);
+    }
+    if (g_win_max_scroll) {
+        /* scroll bar on the right edge, and a hint after the prompt */
+        int track = area * chh;
+        int bh = track * area / body;
+        if (bh < 6) bh = 6;
+        int by = (track - bh) * g_win_scroll / g_win_max_scroll;
+        fb_rect(&g_fb, SCREEN_W - 2, 0, 2, track, 0x202020);
+        fb_rect(&g_fb, SCREEN_W - 2, by, 2, bh, C_ACCENT);
+        const char *hint = g_win_scroll < g_win_max_scroll ? "Fn+L more" : "Fn+K back";
+        wline_t *L = &lines[nl - 1];
+        int hx = ox + (L->indent + L->len + 2) * cw;
+        int hw = (int)strlen(hint) * font_small.w;
+        if (hx + hw <= SCREEN_W - 4)
+            draw_text(&font_small, SCREEN_W - 4 - hw, SCREEN_H - chh + (chh - font_small.h) / 2,
+                      hint, C_ACCENT, C_BG);
+    }
+    return 1;
 }
 
 static void render_term(void)
@@ -599,7 +666,7 @@ static void render_term(void)
                 render_term_cell(f, cw, chh, c * cw, oy + r * chh, r, c);
         return;
     }
-    if (render_window_fit()) return;
+    if (render_window_zoom()) return;
     int vis_cols = SCREEN_W / cw;
     int total_rows = SCREEN_H / chh;
     /* Pinned: the message line at the top (word-wrapped so the whole message
@@ -700,7 +767,7 @@ static void render_menu(void)
         draw_text_center(&font_small, SCREEN_H - 8, g_status_msg, 0xffd0d0, 0x401010);
     } else {
         char hint[64];
-        snprintf(hint, sizeof hint, "up/down or 1-%d to choose, Enter to start", n);
+        snprintf(hint, sizeof hint, "F/X (up/down) or 1-%d to choose, Enter to start", n);
         draw_text_center(&font_small, SCREEN_H - 8, hint, C_DIM, C_BG);
     }
 }
@@ -711,6 +778,7 @@ static const char *help_lines[] = {
     "y u b n       walk diagonally",
     "Shift+arrow   run    Alt+arrow  real arrow key",
     "Tab           zoom: Fit / Medium / Large / XL",
+    "Fn+K / Fn+L   scroll a long menu when zoomed",
     "Hold Esc      pause menu (zoom, quit session)",
     "Ctrl + key    control keys, e.g. Ctrl+X",
     "Alt + key     Meta (Esc prefix), e.g. Alt+F",
@@ -820,9 +888,13 @@ static void handle_key(const key_event_t *k)
     case S_MENU: {
         item_t items[8];
         int n = menu_items(items);
-        if (k->type == K_UP || (k->type == K_CHAR && (k->ch == 'k' || k->ch == 'w')))
+        /* The Cardputer's printed arrows are on F, X, Z and C (Fn layer);
+         * accept them without Fn here. Left/right also move through the list. */
+        if (k->type == K_UP || k->type == K_LEFT ||
+            (k->type == K_CHAR && (k->ch == 'k' || k->ch == 'w' || k->ch == 'f' || k->ch == 'z')))
             g_menu_sel = (g_menu_sel + n - 1) % n;
-        else if (k->type == K_DOWN || (k->type == K_CHAR && (k->ch == 'j' || k->ch == 's')))
+        else if (k->type == K_DOWN || k->type == K_RIGHT ||
+                 (k->type == K_CHAR && (k->ch == 'j' || k->ch == 's' || k->ch == 'x' || k->ch == 'c')))
             g_menu_sel = (g_menu_sel + 1) % n;
         else if (k->type == K_ENTER || (k->type == K_CHAR && k->ch == ' '))
             menu_activate(items[g_menu_sel].id);
@@ -843,12 +915,19 @@ static void handle_key(const key_event_t *k)
         }
         if (k->type == K_TAB && !(k->mods & (MOD_CTRL | MOD_ALT | MOD_FN))) { cycle_view(); break; }
         if (k->type == K_ESC && k->repeat) break;   /* held Esc: wait for the hold timer */
+        if (g_win_shown && g_win_max_scroll && g_view != V_FIT && (k->type == K_PGUP || k->type == K_PGDN)) {
+            int step = g_win_page;
+            g_win_scroll += k->type == K_PGDN ? step : -step;
+            break;
+        }
         send_key_to_term(k);
         break;
     case S_OVERLAY:
-        if (k->type == K_UP || (k->type == K_CHAR && k->ch == 'k'))
+        if (k->type == K_UP || k->type == K_LEFT ||
+            (k->type == K_CHAR && (k->ch == 'k' || k->ch == 'f' || k->ch == 'z')))
             g_overlay_sel = (g_overlay_sel + O_COUNT - 1) % O_COUNT;
-        else if (k->type == K_DOWN || (k->type == K_CHAR && k->ch == 'j'))
+        else if (k->type == K_DOWN || k->type == K_RIGHT ||
+                 (k->type == K_CHAR && (k->ch == 'j' || k->ch == 'x' || k->ch == 'c')))
             g_overlay_sel = (g_overlay_sel + 1) % O_COUNT;
         else if (k->type == K_TAB) cycle_view();
         else if (k->type == K_ESC && !k->repeat) g_screen = S_TERM;
@@ -887,6 +966,8 @@ static key_event_t key_named(const char *s)
     else if (!strcmp(s, "left")) k.type = K_LEFT;
     else if (!strcmp(s, "right")) k.type = K_RIGHT;
     else if (!strcmp(s, "bs")) k.type = K_BACKSPACE;
+    else if (!strcmp(s, "pgup")) k.type = K_PGUP;
+    else if (!strcmp(s, "pgdn")) k.type = K_PGDN;
     else if (!strcmp(s, "holdesc")) k.type = -1;
     return k;
 }
