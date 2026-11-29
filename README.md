@@ -16,7 +16,7 @@ Both always get a real **80×24** terminal, the size NetHack and nethack.alt.org
 | Large | 6×10 px | 53×17, follows your cursor |
 | Extra large | 8×13 px | 40×13, follows your cursor |
 
-Press **Tab** to cycle through the views. In the zoomed views, the message line is word-wrapped at the top so the whole message is always visible, the two status lines stay pinned at the bottom, and the map scrolls to keep your `@` in view.
+Press **Tab** to cycle through the views. In the zoomed views, the message line is word-wrapped at the top so the whole message is always visible, the two status lines stay pinned at the bottom, and the map scrolls to keep your `@` in view. Menus and text windows (inventory, item lists, `--More--` pages) are shown on their own, in the largest font that fits the whole window, up to your current zoom.
 
 ## Screenshots
 
@@ -64,8 +64,8 @@ On the device, or any arm64 Debian or Ubuntu machine:
 ```sh
 sudo apt install build-essential dpkg-dev
 make                 # -> build/nethack-cz
-make deb             # -> build/nethack-cz_1.2.0_arm64.deb
-sudo apt install ./build/nethack-cz_1.2.0_arm64.deb
+make deb             # -> build/nethack-cz_1.3.0_arm64.deb
+sudo apt install ./build/nethack-cz_1.3.0_arm64.deb
 ```
 
 The build has no library dependencies beyond libc. [libvterm](https://www.leonerd.org.uk/code/libvterm/) 0.3.3 is vendored in `third_party/` (MIT). The fonts in `src/fonts.h` come from the public-domain X11 misc-fixed fonts; regenerate them with `tools/gen_fonts.py`. To redraw the icon, run `tools/make_icon.py`.

@@ -507,6 +507,86 @@ static int wrap_row(int row, int width, int *starts, int *lens, int max_lines)
     return n;
 }
 
+/* NetHack's tty menus and text windows (inventory, item lists, the intro)
+ * are drawn from a left column offx down to a prompt on the cursor's row:
+ * "(end)", "(1 of 3)" or "--More--", printed at offx. Detect that window so
+ * the zoomed views can show it whole. */
+static int row_text(int row, uint32_t *ch)
+{
+    int end = 0;
+    for (int c = 0; c < TERM_COLS; c++) {
+        VTermScreenCell cell;
+        vterm_screen_get_cell(g_vs, (VTermPos){.row = row, .col = c}, &cell);
+        ch[c] = cell.chars[0] ? cell.chars[0] : ' ';
+        if (ch[c] != ' ') end = c + 1;
+    }
+    return end;
+}
+
+static int detect_window(int *x0, int *w, int *h)
+{
+    int cy = g_cursor.row;
+    if (cy < 1 || cy > TERM_ROWS - 3) return 0;
+    uint32_t ch[TERM_COLS];
+    int end = row_text(cy, ch);
+    int e = g_cursor.col < end ? end : g_cursor.col;
+    while (e > 0 && ch[e - 1] == ' ') e--;          /* end of the prompt text */
+    int start = -1;
+    static const char *more = "--More--";
+    if (e >= 8) {
+        int ok = 1;
+        for (int i = 0; i < 8; i++) if (ch[e - 8 + i] != (uint32_t)more[i]) ok = 0;
+        if (ok) start = e - 8;
+    }
+    if (start < 0 && e >= 5 && ch[e - 1] == ')') {
+        int o = e - 2;
+        while (o >= 0 && ch[o] != '(') o--;
+        if (o >= 0 && e - o <= 14) {
+            int okend = e - o == 5 && ch[o + 1] == 'e' && ch[o + 2] == 'n' && ch[o + 3] == 'd';
+            int ofs = 0;
+            for (int i = o + 1; i < e - 1; i++) if (ch[i] == 'f' && ch[i - 1] == 'o') ofs = 1;
+            if (okend || ofs) start = o;
+        }
+    }
+    if (start < 0) return 0;
+    /* the prompt must start its row segment (nothing but blanks between it
+     * and whatever is to its left of the window, which tty clears) */
+    int width = e - start + 1;
+    for (int r = 0; r < cy; r++) {
+        uint32_t rc[TERM_COLS];
+        int re = row_text(r, rc);
+        if (re - start > width) width = re - start;
+    }
+    if (width > TERM_COLS - start) width = TERM_COLS - start;
+    *x0 = start;
+    *w = width;
+    *h = cy + 1;
+    return 1;
+}
+
+/* Draw a detected window alone, in the largest font that fits it, but no
+ * larger than the current zoom. Returns 0 if it can't do better than Fit. */
+static int render_window_fit(void)
+{
+    int x0, w, h;
+    if (!detect_window(&x0, &w, &h)) return 0;
+    const view_t order[] = {V_XL, V_LARGE, V_MEDIUM, V_FIT};
+    for (int i = 0; i < 4; i++) {
+        view_t v = order[i];
+        if (v > g_view) continue;
+        const font_t *f = view_font(v);
+        int cw = f->w, chh = view_cell_h(v);
+        if (w * cw > SCREEN_W || h * chh > SCREEN_H) continue;
+        int ox = (SCREEN_W - w * cw) / 2, oy = (SCREEN_H - h * chh) / 2;
+        if (ox > 4) ox = 4;
+        for (int r = 0; r < h; r++)
+            for (int c = 0; c < w; c++)
+                render_term_cell(f, cw, chh, ox + c * cw, oy + r * chh, r, x0 + c);
+        return 1;
+    }
+    return 0;
+}
+
 static void render_term(void)
 {
     const font_t *f = view_font(g_view);
@@ -519,6 +599,7 @@ static void render_term(void)
                 render_term_cell(f, cw, chh, c * cw, oy + r * chh, r, c);
         return;
     }
+    if (render_window_fit()) return;
     int vis_cols = SCREEN_W / cw;
     int total_rows = SCREEN_H / chh;
     /* Pinned: the message line at the top (word-wrapped so the whole message
