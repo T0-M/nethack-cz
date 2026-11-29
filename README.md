@@ -1,2 +1,76 @@
-# nethack-cz
-Nethack for the Cardputer Zero
+# NetHack for CardputerZero
+
+A full-screen NetHack app for the M5Stack CardputerZero (320×170 screen, 46-key keyboard).
+
+- **Play NetHack** runs the official Debian `nethack-console` package (`/usr/games/nethack`).
+- **nethack.alt.org** connects to the public server over SSH (`nethack@alt.org`), or over telnet if `telnet` is installed.
+
+Both always get a real **80×24** terminal, the size NetHack and nethack.alt.org expect.
+
+| View | Cell | Shows |
+|---|---|---|
+| Fit | 4×7 px | the whole 80×24 screen (320×168) |
+| Medium | 5×8 px | 64×21, follows your cursor |
+| Large | 6×10 px | 53×17, follows your cursor |
+
+Press **Tab** to cycle through the views. In Medium and Large, the message line and the two status lines stay pinned, and the map scrolls to keep your `@` in view.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| Arrows | walk (same as `h j k l`); NetHack's tty port ignores arrow escape codes |
+| `y u b n` | walk diagonally |
+| Fn + arrows | real arrow keys (nethack.alt.org menus, its rc-file editor) |
+| Tab | zoom: Fit / Medium / Large |
+| Hold Esc (1.2 s) | pause menu: resume, zoom, end session |
+| Ctrl + key | control characters, e.g. `Ctrl+X` |
+| Alt + key | Meta (sent as an Esc prefix) |
+| Sym + key | the symbols printed on the keys |
+
+The Sym layer is read from `/usr/share/keymaps/tca8418_keypad_m5stack_keymap.map`, the same file the launcher uses. A built-in copy is used if that file is missing.
+
+## Local games
+
+- Saves and high scores go in `/var/games/nethack`, which the Debian package manages.
+- If you have no `~/.nethackrc`, the app starts NetHack with `color,hilite_pet,lit_corridor,showexp,time,menucolors`. Create the file to use your own options.
+- `DECgraphics` works. Line-drawing characters are drawn to the full cell, so walls join up.
+
+## nethack.alt.org
+
+You need Wi-Fi. The first connection accepts the server's SSH host key and saves it to `~/.ssh/known_hosts`. Register an account in the server's menu to keep your games and appear on the website.
+
+## Build
+
+On the device, or any arm64 Debian or Ubuntu machine:
+
+```sh
+sudo apt install build-essential dpkg-dev
+make                 # -> build/nethack-cz
+make deb             # -> build/nethack-cz_1.0.0_arm64.deb
+sudo apt install ./build/nethack-cz_1.0.0_arm64.deb
+```
+
+The build has no library dependencies beyond libc. [libvterm](https://www.leonerd.org.uk/code/libvterm/) 0.3.3 is vendored in `third_party/` (MIT). The fonts in `src/fonts.h` come from the public-domain X11 misc-fixed fonts; regenerate them with `tools/gen_fonts.py`. To redraw the icon, run `tools/make_icon.py`.
+
+### Testing without a device
+
+`NHCZ_HEADLESS=1` skips the framebuffer and keyboard. `NHCZ_SCRIPT` drives the app and saves frames:
+
+```sh
+NHCZ_HEADLESS=1 NHCZ_SCRIPT="wait 300; key enter; wait 3000; type Bob\r; wait 2000; snap /tmp/a.ppm; quit" build/nethack-cz
+```
+
+Other environment variables:
+
+- `NHCZ_FBDEV`: framebuffer device (default `/dev/fb0`)
+- `NHCZ_INPUT`: use only this evdev device
+- `--local` / `--nao`: skip the menu and start a game directly
+
+## Publishing to the CardputerZero App Store
+
+See [PUBLISHING.md](PUBLISHING.md).
+
+## License
+
+MIT for this app. NetHack is not bundled. It is installed from Debian under the NetHack General Public License.

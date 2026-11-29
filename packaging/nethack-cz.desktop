@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=NetHack
+Comment=NetHack on the CardputerZero: play locally or on nethack.alt.org
+Exec=/usr/bin/nethack-cz
+Icon=share/images/nethack-cz.png
+Terminal=false
+Categories=Game;
+StartupNotify=false

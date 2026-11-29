@@ -1,0 +1,47 @@
+{
+  "package_name": "nethack-cz",
+  "version": "1.0.0",
+  "app_name": "NetHack",
+  "bin_name": "nethack-cz",
+  "description": "NetHack for the CardputerZero: play locally or on nethack.alt.org",
+  "store": {
+    "summary": "Classic NetHack at full 80x24, locally or on nethack.alt.org",
+    "description": "Play NetHack on the CardputerZero. Uses the official Debian nethack-console package for local games, or connects to the public nethack.alt.org server over SSH (or telnet). Always runs a true 80x24 terminal: the Fit view shows the whole screen with a tiny 4x7 pixel font, and Tab switches to Medium or Large zoom that follows your @ while keeping the message and status lines pinned. Arrows walk, Sym gives the symbols, hold Esc for the pause menu.",
+    "categories": [
+      "Games"
+    ],
+    "screenshots": [
+      "screenshots/menu.png",
+      "screenshots/fit.png",
+      "screenshots/medium.png",
+      "screenshots/large.png"
+    ],
+    "icon": "assets/icon-256.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/T0-M/nethack-cz",
+    "author": {
+      "github": "T0-M",
+      "display_name": "T0-M"
+    },
+    "share_code": "NHCZ",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": false,
+      "external_display": false
+    },
+    "locales": {
+      "zh-CN": {
+        "title": "NetHack",
+        "summary": "经典 NetHack，完整 80x24 画面，本地游玩或连接 nethack.alt.org"
+      },
+      "ja": {
+        "title": "NetHack",
+        "summary": "定番ローグライク NetHack を 80x24 で。本体でも nethack.alt.org でも遊べます"
+      }
+    }
+  }
+}
