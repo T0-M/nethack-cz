@@ -4,7 +4,7 @@
 
 A full-screen NetHack app for the M5Stack CardputerZero (320×170 screen, 46-key keyboard).
 
-- **Play NetHack** runs the official Debian `nethack-console` package (`/usr/games/nethack`).
+- **Play NetHack** runs a local game on the Cardputer, using the official Debian `nethack-console` package (`/usr/games/nethack`).
 - **nethack.alt.org** connects to the public server over SSH (`nethack@alt.org`), or over telnet if `telnet` is installed.
 
 Both always get a real **80×24** terminal, the size NetHack and nethack.alt.org expect.
