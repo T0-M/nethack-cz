@@ -174,6 +174,28 @@ int input_read(input_t *in, int idx, key_event_t *out, int n)
         }
         if (!down) continue;
 
+        /* CardputerZero Fn layer (as printed on the keys and used by the
+         * launcher): Fn+F/Z/X/C arrows, Fn+K/L page up/down, Fn+N/M home/end. */
+        if (in->fn) {
+            int nav = 0;
+            switch (code) {
+            case KEY_F: nav = K_UP; break;
+            case KEY_X: nav = K_DOWN; break;
+            case KEY_Z: nav = K_LEFT; break;
+            case KEY_C: nav = K_RIGHT; break;
+            case KEY_K: nav = K_PGUP; break;
+            case KEY_L: nav = K_PGDN; break;
+            case KEY_N: nav = K_HOME; break;
+            case KEY_M: nav = K_END; break;
+            }
+            if (nav) {
+                k.type = nav;
+                k.mods &= ~MOD_FN;
+                out[count++] = k;
+                continue;
+            }
+        }
+
         if (in->custom_ok[idx]) {
             int hit = 0;
             for (int c = 0; c < ncustom; c++)

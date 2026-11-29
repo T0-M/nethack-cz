@@ -406,16 +406,17 @@ static void send_key_to_term(const key_event_t *k)
     case K_BACKSPACE: term_send("\x7f", 1); return;
     case K_ESC: term_send("\x1b", 1); return;
     case K_TAB: term_send("\t", 1); return;
-    /* NetHack's tty port ignores arrow escape codes, so plain arrows walk
-     * (h/j/k/l). Fn+arrow sends real arrow keys for menus and editors. */
-    case K_UP:    if (!(k->mods & MOD_FN)) { term_send("k", 1); return; }
-                  vterm_keyboard_key(g_vt, VTERM_KEY_UP, vm & ~VTERM_MOD_SHIFT); return;
-    case K_DOWN:  if (!(k->mods & MOD_FN)) { term_send("j", 1); return; }
-                  vterm_keyboard_key(g_vt, VTERM_KEY_DOWN, vm & ~VTERM_MOD_SHIFT); return;
-    case K_LEFT:  if (!(k->mods & MOD_FN)) { term_send("h", 1); return; }
-                  vterm_keyboard_key(g_vt, VTERM_KEY_LEFT, vm & ~VTERM_MOD_SHIFT); return;
-    case K_RIGHT: if (!(k->mods & MOD_FN)) { term_send("l", 1); return; }
-                  vterm_keyboard_key(g_vt, VTERM_KEY_RIGHT, vm & ~VTERM_MOD_SHIFT); return;
+    /* NetHack's tty port ignores arrow escape codes, so arrows walk with
+     * h/j/k/l (Shift: run with H/J/K/L). Alt+arrow sends real arrow keys
+     * for nethack.alt.org's menus and editor. */
+    case K_UP: case K_DOWN: case K_LEFT: case K_RIGHT: {
+        static const char walk[] = "kjhl", run[] = "KJHL";
+        static const VTermKey vk[] = {VTERM_KEY_UP, VTERM_KEY_DOWN, VTERM_KEY_LEFT, VTERM_KEY_RIGHT};
+        int i = k->type - K_UP;
+        if (k->mods & MOD_ALT) { vterm_keyboard_key(g_vt, vk[i], vm & ~(VTERM_MOD_ALT | VTERM_MOD_SHIFT)); return; }
+        term_send((k->mods & MOD_SHIFT) ? &run[i] : &walk[i], 1);
+        return;
+    }
     case K_HOME: vterm_keyboard_key(g_vt, VTERM_KEY_HOME, vm); return;
     case K_END:  vterm_keyboard_key(g_vt, VTERM_KEY_END, vm); return;
     case K_PGUP: vterm_keyboard_key(g_vt, VTERM_KEY_PAGEUP, vm); return;
@@ -448,29 +449,62 @@ static void follow_cursor(int vis_cols, int map_rows, int map_top)
 {
     const int mx = vis_cols / 4, my = map_rows / 3;
     int cx = g_cursor.col, cy = g_cursor.row;
-    if (cx < g_vx + mx) g_vx = cx - mx;
-    if (cx > g_vx + vis_cols - 1 - mx) g_vx = cx - vis_cols + 1 + mx;
-    if (g_vx > TERM_COLS - vis_cols) g_vx = TERM_COLS - vis_cols;
-    if (g_vx < 0) g_vx = 0;
     int last = TERM_ROWS - 3;              /* rows map_top..last scroll */
     if (cy < map_top || cy > last) {
         /* Cursor is on the message/status line (e.g. --More--): keep the
          * player's @ in view instead, if there is exactly one on the map. */
-        int found = 0, fy = -1;
+        int found = 0, fx = -1, fy = -1;
         for (int r = map_top; r <= last && found < 2; r++)
             for (int c = 0; c < TERM_COLS; c++) {
                 VTermScreenCell cell;
                 vterm_screen_get_cell(g_vs, (VTermPos){.row = r, .col = c}, &cell);
-                if (cell.chars[0] == '@') { found++; fy = r; }
+                if (cell.chars[0] == '@') { found++; fx = c; fy = r; }
             }
-        if (found == 1) cy = fy;
+        if (found != 1) return;            /* nothing to follow: keep the view */
+        cx = fx;
+        cy = fy;
     }
-    if (cy >= map_top && cy <= last) {
-        if (cy < g_vy + my) g_vy = cy - my;
-        if (cy > g_vy + map_rows - 1 - my) g_vy = cy - map_rows + 1 + my;
-    }
+    if (cx < g_vx + mx) g_vx = cx - mx;
+    if (cx > g_vx + vis_cols - 1 - mx) g_vx = cx - vis_cols + 1 + mx;
+    if (g_vx > TERM_COLS - vis_cols) g_vx = TERM_COLS - vis_cols;
+    if (g_vx < 0) g_vx = 0;
+    if (cy < g_vy + my) g_vy = cy - my;
+    if (cy > g_vy + map_rows - 1 - my) g_vy = cy - map_rows + 1 + my;
     if (g_vy > last - map_rows + 1) g_vy = last - map_rows + 1;
     if (g_vy < map_top) g_vy = map_top;
+}
+
+/* Word-wrap terminal row `row` into lines of at most `width` columns.
+ * Fills starts[]/lens[] and returns the number of lines (at least 1). */
+static int wrap_row(int row, int width, int *starts, int *lens, int max_lines)
+{
+    uint32_t ch[TERM_COLS];
+    int end = 0;
+    for (int c = 0; c < TERM_COLS; c++) {
+        VTermScreenCell cell;
+        vterm_screen_get_cell(g_vs, (VTermPos){.row = row, .col = c}, &cell);
+        ch[c] = cell.chars[0] ? cell.chars[0] : ' ';
+        if (ch[c] != ' ') end = c + 1;
+    }
+    if (g_cursor.row == row && g_cursor.col + 1 > end) end = g_cursor.col + 1;
+    if (end > TERM_COLS) end = TERM_COLS;
+    int n = 0, pos = 0;
+    while (n < max_lines) {
+        int len = end - pos;
+        if (len <= width || n == max_lines - 1) {
+            starts[n] = pos;
+            lens[n++] = len < width ? (len > 0 ? len : 0) : width;
+            break;
+        }
+        len = width;
+        for (int k = width; k > width / 2; k--)
+            if (ch[pos + k] == ' ') { len = k; break; }
+        starts[n] = pos;
+        lens[n++] = len;
+        pos += len;
+        while (pos < end && ch[pos] == ' ' && !(g_cursor.row == row && g_cursor.col == pos)) pos++;
+    }
+    return n;
 }
 
 static void render_term(void)
@@ -487,24 +521,42 @@ static void render_term(void)
     }
     int vis_cols = SCREEN_W / cw;
     int total_rows = SCREEN_H / chh;
-    /* pinned: row 0 at top, rows 22-23 at bottom; 1px separators */
-    int map_rows = total_rows - 3;
+    /* Pinned: the message line at the top (word-wrapped so the whole message
+     * shows), the two status lines at the bottom; the map scrolls between. */
+    int starts[4], lens[4];
+    int msg_lines = wrap_row(0, vis_cols, starts, lens, 3);
+    VTermScreenCell first;
+    vterm_screen_get_cell(g_vs, (VTermPos){.row = 0, .col = 0}, &first);
+    if (msg_lines > 1 && (!first.chars[0] || first.chars[0] == ' ')) {
+        /* Row 0 is part of a text window (indented), not a message: show it
+         * scrolled along with the map instead of wrapping it. */
+        msg_lines = 1;
+        starts[0] = -1;
+    }
+    int map_rows = total_rows - msg_lines - 2;
     if (map_rows > TERM_ROWS - 3) map_rows = TERM_ROWS - 3;
+    if (map_rows < 3) map_rows = 3;
     follow_cursor(vis_cols, map_rows, 1);
     int y = 0;
-    /* Pinned rows start at column 0 unless the cursor is on them. */
-    int msg_x = g_cursor.row == 0 ? g_vx : 0;
-    int stat_x = g_cursor.row >= TERM_ROWS - 2 ? g_vx : 0;
-    for (int c = 0; c < vis_cols; c++) render_term_cell(f, cw, chh, c * cw, y, 0, msg_x + c);
-    y += chh;
+    for (int l = 0; l < msg_lines; l++, y += chh) {
+        if (l > 0) fb_rect(&g_fb, 0, y, SCREEN_W, chh, 0x101418);
+        if (starts[0] < 0) {
+            for (int c = 0; c < vis_cols; c++) render_term_cell(f, cw, chh, c * cw, y, 0, g_vx + c);
+            continue;
+        }
+        for (int c = 0; c < lens[l]; c++)
+            render_term_cell(f, cw, chh, c * cw, y, 0, starts[l] + c);
+    }
     fb_rect(&g_fb, 0, y, SCREEN_W, 1, 0x202020);
-    int used = chh * (map_rows + 3);
+    int used = chh * (map_rows + msg_lines + 2);
     int spare = SCREEN_H - used;
     int gap = spare >= 2 ? 1 : 0;
     y += gap;
     for (int r = 0; r < map_rows; r++, y += chh)
         for (int c = 0; c < vis_cols; c++)
             render_term_cell(f, cw, chh, c * cw, y, g_vy + r, g_vx + c);
+    /* Status lines start at column 0 unless the cursor is on them. */
+    int stat_x = g_cursor.row >= TERM_ROWS - 2 ? g_vx : 0;
     y = SCREEN_H - 2 * chh;
     fb_rect(&g_fb, 0, y - 1, SCREEN_W, 1, 0x202020);
     for (int r = 0; r < 2; r++, y += chh)
@@ -572,9 +624,9 @@ static void render_menu(void)
 
 static const char *help_lines[] = {
     "KEYS WHILE PLAYING",
-    "Arrows        walk (same as h j k l)",
+    "Fn+F/Z/X/C    arrows: walk (h j k l)",
     "y u b n       walk diagonally",
-    "Fn + arrows   real arrow keys (menus, editors)",
+    "Shift+arrow   run    Alt+arrow  real arrow key",
     "Tab           zoom: Fit / Medium / Large / XL",
     "Hold Esc      pause menu (zoom, quit session)",
     "Ctrl + key    control keys, e.g. Ctrl+X",
