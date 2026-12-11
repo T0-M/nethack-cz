@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -43,6 +44,9 @@
 #define TERM_COLS 80
 #define TERM_ROWS 24
 #define NETHACK_BIN "/usr/games/nethack"
+#define NETHACK_LIBDIR "/usr/lib/games/nethack"
+#define NETHACK_GAME NETHACK_LIBDIR "/nethack-console"
+#define NETHACK_VARDIR "/var/games/nethack"
 #define NAO_HOST "alt.org"
 #define ESC_HOLD_MS 1200
 
@@ -339,14 +343,113 @@ static void end_session(int kill_child)
     g_dirty = 1;
 }
 
+/* NoNewPrivs set on this process (inherited from whoever launched us)? */
+static int no_new_privs(void)
+{
+    FILE *f = fopen("/proc/self/status", "r");
+    char line[128];
+    int nnp = 0;
+    if (!f) return 0;
+    while (fgets(line, sizeof line, f))
+        if (sscanf(line, "NoNewPrivs: %d", &nnp) == 1) break;
+    fclose(f);
+    return nnp;
+}
+
+/* Is a playground path writable for us, directly or via the game's setgid group? */
+static int pg_writable(const char *path, gid_t game_gid, int setgid_ok)
+{
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    if (access(path, W_OK) == 0) return 1;
+    return setgid_ok && st.st_gid == game_gid && (st.st_mode & S_IWGRP);
+}
+
+/* Debian's NetHack keeps its lock, save and score files in /var/games/nethack
+ * and relies on the game binary being setgid games to write there. That breaks
+ * if the files are missing (maintainer scripts didn't run, /var was reset) or
+ * if setgid has no effect (launcher sets NoNewPrivs, nosuid mount): NetHack
+ * then stops with "Cannot open file .../perm. Is NetHack installed correctly?" */
+static int system_playground_ok(void)
+{
+    struct stat gs;
+    struct statvfs vs;
+    if (access(NETHACK_BIN, X_OK) != 0 || stat(NETHACK_GAME, &gs) != 0) return 0;
+    int setgid_ok = (gs.st_mode & S_ISGID) && !no_new_privs() &&
+                    !(statvfs(NETHACK_GAME, &vs) == 0 && (vs.f_flag & ST_NOSUID));
+    return pg_writable(NETHACK_VARDIR, gs.st_gid, setgid_ok) &&
+           pg_writable(NETHACK_VARDIR "/perm", gs.st_gid, setgid_ok) &&
+           pg_writable(NETHACK_VARDIR "/save", gs.st_gid, setgid_ok);
+}
+
+static int mkdir_p(const char *path)
+{
+    char tmp[600];
+    snprintf(tmp, sizeof tmp, "%s", path);
+    for (char *p = tmp + 1; *p; p++) {
+        if (*p != '/') continue;
+        *p = 0;
+        if (mkdir(tmp, 0755) != 0 && errno != EEXIST) return -1;
+        *p = '/';
+    }
+    return (mkdir(tmp, 0755) != 0 && errno != EEXIST) ? -1 : 0;
+}
+
+/* A per-user playground, ~/.local/share/nethack-cz/playground, with the game
+ * data linked from the system install. Run with -d<dir>, NetHack needs no
+ * special permissions. Returns 0 and fills dir on success. */
+static int private_playground(char *dir, size_t n)
+{
+    static const char *links[] = {"nhdat", "symbols", "license"};
+    static const char *files[] = {"perm", "record", "logfile", "xlogfile"};
+    static const char *subdirs[] = {"save", "dumps"};
+    char p[700];
+    const char *xdg = getenv("XDG_DATA_HOME");
+    if (xdg && *xdg == '/') snprintf(dir, n, "%s/nethack-cz/playground", xdg);
+    else snprintf(dir, n, "%s/.local/share/nethack-cz/playground", home_dir());
+    if (mkdir_p(dir) != 0) return -1;
+    for (size_t i = 0; i < sizeof subdirs / sizeof *subdirs; i++) {
+        snprintf(p, sizeof p, "%s/%s", dir, subdirs[i]);
+        if (mkdir(p, 0755) != 0 && errno != EEXIST) return -1;
+    }
+    for (size_t i = 0; i < sizeof links / sizeof *links; i++) {
+        char src[256];
+        snprintf(src, sizeof src, NETHACK_LIBDIR "/%s", links[i]);
+        snprintf(p, sizeof p, "%s/%s", dir, links[i]);
+        if (access(src, R_OK) != 0) continue;
+        unlink(p);
+        if (symlink(src, p) != 0) return -1;
+    }
+    for (size_t i = 0; i < sizeof files / sizeof *files; i++) {
+        snprintf(p, sizeof p, "%s/%s", dir, files[i]);
+        int fd = open(p, O_WRONLY | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0644);
+        if (fd < 0) return -1;
+        close(fd);
+    }
+    return 0;
+}
+
 static void launch_local(void)
 {
-    if (access(NETHACK_BIN, X_OK) != 0) {
+    if (system_playground_ok()) {
+        char *argv[] = {NETHACK_BIN, NULL};
+        if (start_session(argv, 1) == 0) toast("Tab: zoom   hold Esc: menu");
+        return;
+    }
+    if (access(NETHACK_GAME, X_OK) != 0) {
         snprintf(g_status_msg, sizeof g_status_msg, "NetHack not found. Run: sudo apt install nethack-console");
         g_dirty = 1;
         return;
     }
-    char *argv[] = {NETHACK_BIN, NULL};
+    /* Debian's install can't be used as is: play from a private folder. */
+    static char dir[600], dflag[610];
+    if (private_playground(dir, sizeof dir) != 0) {
+        snprintf(g_status_msg, sizeof g_status_msg, "Cannot set up %.60s (%s)", dir, strerror(errno));
+        g_dirty = 1;
+        return;
+    }
+    snprintf(dflag, sizeof dflag, "-d%s", dir);
+    char *argv[] = {NETHACK_GAME, dflag, NULL};
     if (start_session(argv, 1) == 0) toast("Tab: zoom   hold Esc: menu");
 }
 

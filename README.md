@@ -60,6 +60,7 @@ To install from a `.deb` yourself, use `sudo apt install ./nethack-cz_*.deb` rat
 ## Local games
 
 - Saves and high scores go in `/var/games/nethack`, which the Debian package manages.
+- If that shared folder can't be used (its files are missing, or the system starts apps without the setgid permission NetHack relies on, which makes NetHack stop with "Is NetHack installed correctly?"), the app plays from a private folder instead: `~/.local/share/nethack-cz/playground`. Saves there stay separate from `/var/games/nethack`.
 - If you have no `~/.nethackrc`, the app starts NetHack with `color,hilite_pet,lit_corridor,showexp,time,menucolors`. Create the file to use your own options.
 - `DECgraphics` works. Line-drawing characters are drawn to the full cell, so walls join up.
 

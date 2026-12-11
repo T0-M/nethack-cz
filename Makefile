@@ -1,5 +1,5 @@
 # nethack-cz — build on the device (Debian Bookworm arm64) or any aarch64 Linux.
-VERSION ?= 1.4.1
+VERSION ?= 1.4.2
 CC      ?= gcc
 CFLAGS  ?= -O2
 VT      := third_party/libvterm
