@@ -368,7 +368,8 @@ static int pg_writable(const char *path, gid_t game_gid, int setgid_ok)
 /* Debian's NetHack keeps its lock, save and score files in /var/games/nethack
  * and relies on the game binary being setgid games to write there. That breaks
  * if the files are missing (maintainer scripts didn't run, /var was reset) or
- * if setgid has no effect (launcher sets NoNewPrivs, nosuid mount): NetHack
+ * if setgid has no effect (launcher sets NoNewPrivs, nosuid mount) or /var is
+ * read-only for us: NetHack
  * then stops with "Cannot open file .../perm. Is NetHack installed correctly?" */
 static int system_playground_ok(void)
 {
@@ -377,6 +378,8 @@ static int system_playground_ok(void)
     if (access(NETHACK_BIN, X_OK) != 0 || stat(NETHACK_GAME, &gs) != 0) return 0;
     int setgid_ok = (gs.st_mode & S_ISGID) && !no_new_privs() &&
                     !(statvfs(NETHACK_GAME, &vs) == 0 && (vs.f_flag & ST_NOSUID));
+    /* A sandboxed launcher may mount /var read-only for us. */
+    if (statvfs(NETHACK_VARDIR, &vs) == 0 && (vs.f_flag & ST_RDONLY)) return 0;
     return pg_writable(NETHACK_VARDIR, gs.st_gid, setgid_ok) &&
            pg_writable(NETHACK_VARDIR "/perm", gs.st_gid, setgid_ok) &&
            pg_writable(NETHACK_VARDIR "/save", gs.st_gid, setgid_ok);
