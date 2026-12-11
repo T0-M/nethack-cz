@@ -18,7 +18,7 @@ install -D -m 0644 packaging/nethack-cz.desktop     "$STAGE/usr/share/APPLaunch/
 install -D -m 0644 assets/nethack-cz.png            "$STAGE/usr/share/APPLaunch/share/images/nethack-cz.png"
 install -D -m 0644 README.md                        "$STAGE/usr/share/doc/$PKG/README.md"
 install -D -m 0644 packaging/copyright              "$STAGE/usr/share/doc/$PKG/copyright"
-strip --strip-unneeded "$STAGE/usr/bin/nethack-cz" 2>/dev/null || true
+${STRIP:-strip} --strip-unneeded "$STAGE/usr/bin/nethack-cz" 2>/dev/null || true
 
 SIZE=$(du -sk "$STAGE" | cut -f1)
 mkdir -p "$STAGE/DEBIAN"
